@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sum Rush</title>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    body { font-family: sans-serif; text-align: center; background: #14213d; color: #fff;
+           margin: 0; padding: 16px; touch-action: manipulation; }
+    h1 { margin: 8px 0; font-size: 28px; }
+    #hud { display: flex; justify-content: center; gap: 16px; font-size: 18px; flex-wrap: wrap; }
+    #target { font-size: 64px; font-weight: bold; color: #fca311; margin: 4px 0; }
+    #sum { font-size: 18px; min-height: 24px; }
+    #grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+            width: min(92vw, 400px); margin: 16px auto; }
+    .tile { aspect-ratio: 1; font-size: clamp(22px, 7vw, 32px); font-weight: bold; border: none;
+            border-radius: 12px; background: #e5e5e5; color: #14213d; cursor: pointer;
+            touch-action: manipulation; }
+    .tile.picked { background: #fca311; color: #fff; transform: scale(0.94); }
+    #grid.wrong { animation: shake 0.3s; }
+    @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    #start { font-size: 22px; padding: 16px; width: min(92vw, 400px); border: none; border-radius: 14px;
+             background: #fca311; color: #14213d; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>⚡ Sum Rush</h1>
+  <div id="hud">
+    <span>⏱ <b id="time">60</b>s</span>
+    <span>Score: <b id="score">0</b></span>
+    <span>Best: <b id="best">0</b></span>
+  </div>
+  <div>Make this number:</div>
+  <div id="target">?</div>
+  <div id="sum">Tap Start, then tap tiles that add up to the target.</div>
+  <div id="grid"></div>
+  <button id="start">Start</button>
+
+  <script>
+    const gridEl = document.getElementById("grid");
+    let tiles = [];      // the 25 numbers on the board
+    let picked = [];     // which tiles the player has tapped (by position)
+    let target = 0, score = 0, best = 0, timeLeft = 60, timer = null, playing = false;
+
+    // A random whole number from 1 to 9
+    function randomDigit() { return Math.floor(Math.random() * 9) + 1; }
+
+    // Pick a new target; it creeps upward as your score grows
+    function newTarget() {
+      const min = 8 + Math.floor(score / 50);
+      target = min + Math.floor(Math.random() * 8);
+      document.getElementById("target").textContent = target;
+    }
+
+    // Rebuild the 25 tile buttons on screen
+    function drawGrid() {
+      gridEl.innerHTML = "";
+      tiles.forEach((value, i) => {
+        const btn = document.createElement("button");
+        btn.className = "tile" + (picked.includes(i) ? " picked" : "");
+        btn.textContent = value;
+        btn.addEventListener("click", () => tap(i));
+        gridEl.appendChild(btn);
+      });
+    }
+
+    // Add up the tiles the player has picked
+    function currentSum() { return picked.reduce((total, i) => total + tiles[i], 0); }
+
+    // What happens when a tile is tapped
+    function tap(i) {
+      if (!playing) return;
+      if (picked.includes(i)) picked = picked.filter(p => p !== i);   // tap again to un-pick
+      else picked.push(i);
+
+      const sum = currentSum();
+      if (sum === target) {
+        // Correct! More tiles used = more points, plus bonus time
+        score += picked.length * picked.length * 5;
+        timeLeft += 2;
+        picked.forEach(p => tiles[p] = randomDigit());   // replace the used tiles
+        picked = [];
+        document.getElementById("score").textContent = score;
+        document.getElementById("time").textContent = timeLeft;
+        newTarget();
+      } else if (sum > target) {
+        // Too much: shake the board and reset the selection
+        picked = [];
+        gridEl.classList.remove("wrong");
+        void gridEl.offsetWidth;          // tiny trick to restart the shake animation
+        gridEl.classList.add("wrong");
+      }
+      document.getElementById("sum").textContent = picked.length ? "Your sum: " + currentSum() : "";
+      drawGrid();
+    }
+
+    // Runs once per second: count the clock down
+    function tick() {
+      timeLeft -= 1;
+      document.getElementById("time").textContent = timeLeft;
+      if (timeLeft <= 0) endGame();
+    }
+
+    function startGame() {
+      tiles = Array.from({ length: 25 }, randomDigit);
+      picked = []; score = 0; timeLeft = 60; playing = true;
+      document.getElementById("score").textContent = 0;
+      document.getElementById("time").textContent = 60;
+      document.getElementById("sum").textContent = "";
+      newTarget();
+      drawGrid();
+      clearInterval(timer);
+      timer = setInterval(tick, 1000);   // 1000 milliseconds = 1 second
+    }
+
+    function endGame() {
+      playing = false;
+      clearInterval(timer);
+      best = Math.max(best, score);
+      document.getElementById("best").textContent = best;
+      document.getElementById("time").textContent = 0;
+      document.getElementById("sum").textContent = "Time's up! You scored " + score + ". Tap Start to go again.";
+    }
+
+    document.getElementById("start").addEventListener("click", startGame);
+  </script>
+</body>
+</html>

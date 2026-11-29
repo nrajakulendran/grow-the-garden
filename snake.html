@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; background: #1e2a22; color: #e8f5e9; margin: 20px; }
+    canvas { background: #0f1712; border: 3px solid #4a8c5c; border-radius: 8px; max-width: 95vw; }
+    button { font-size: 18px; padding: 10px 20px; margin: 4px; border-radius: 10px; border: none;
+             background: #4a8c5c; color: white; cursor: pointer; }
+    #controls button { width: 70px; }
+  </style>
+</head>
+<body>
+  <h1>🐍 Snake</h1>
+  <p>Score: <span id="score">0</span> · Best: <span id="best">0</span></p>
+  <canvas id="board" width="400" height="400"></canvas>
+  <p id="status">Press an arrow key or tap Start to play.</p>
+  <button id="start">Start</button>
+  <div id="controls">
+    <button data-dir="up">⬆️</button><br>
+    <button data-dir="left">⬅️</button>
+    <button data-dir="down">⬇️</button>
+    <button data-dir="right">➡️</button>
+  </div>
+
+  <script>
+    // --- Setup ---
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");     // the "pen" we draw with
+    const size = 20;                         // each square is 20 x 20 pixels
+    const tiles = canvas.width / size;       // so the board is 20 squares across
+
+    let snake, direction, nextDirection, food, score, best = 0, timer = null;
+
+    // --- Start or restart the game ---
+    function startGame() {
+      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];  // head first
+      direction = "right";
+      nextDirection = "right";
+      score = 0;
+      document.getElementById("score").textContent = score;
+      document.getElementById("status").textContent = "Eat the apples. Don't hit the walls or yourself!";
+      placeFood();
+      clearInterval(timer);
+      timer = setInterval(step, 120);        // the game loop: run step() every 120 milliseconds
+    }
+
+    // --- Put the apple in a random empty square ---
+    function placeFood() {
+      do {
+        food = { x: Math.floor(Math.random() * tiles), y: Math.floor(Math.random() * tiles) };
+      } while (snake.some(part => part.x === food.x && part.y === food.y));
+    }
+
+    // --- One tick of the game ---
+    function step() {
+      direction = nextDirection;
+      const head = { x: snake[0].x, y: snake[0].y };
+      if (direction === "up") head.y -= 1;
+      if (direction === "down") head.y += 1;
+      if (direction === "left") head.x -= 1;
+      if (direction === "right") head.x += 1;
+
+      // Game over if the snake hits a wall or itself
+      const hitWall = head.x < 0 || head.y < 0 || head.x >= tiles || head.y >= tiles;
+      const hitSelf = snake.some(part => part.x === head.x && part.y === head.y);
+      if (hitWall || hitSelf) {
+        clearInterval(timer);
+        timer = null;
+        document.getElementById("status").textContent = "Game over! Score: " + score + ". Tap Start to play again.";
+        return;
+      }
+
+      snake.unshift(head);                   // add the new head at the front
+      if (head.x === food.x && head.y === food.y) {
+        score += 1;
+        best = Math.max(best, score);
+        document.getElementById("score").textContent = score;
+        document.getElementById("best").textContent = best;
+        placeFood();                         // ate the apple: keep the tail, so the snake grows
+      } else {
+        snake.pop();                         // didn't eat: drop the tail, so it just moves
+      }
+      draw();
+    }
+
+    // --- Draw the apple and the snake ---
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#e5484d";                                  // apple colour
+      ctx.fillRect(food.x * size, food.y * size, size - 2, size - 2);
+      snake.forEach((part, i) => {
+        ctx.fillStyle = i === 0 ? "#8fd694" : "#4a8c5c";          // head is lighter green
+        ctx.fillRect(part.x * size, part.y * size, size - 2, size - 2);
+      });
+    }
+
+    // --- Change direction, but never straight back into yourself ---
+    function turn(newDir) {
+      const opposite = { up: "down", down: "up", left: "right", right: "left" };
+      if (!timer) startGame();
+      if (newDir !== opposite[direction]) nextDirection = newDir;
+    }
+
+    // Keyboard arrows
+    document.addEventListener("keydown", e => {
+      const keys = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+      if (keys[e.key]) { e.preventDefault(); turn(keys[e.key]); }
+    });
+
+    // On-screen buttons, for phones
+    document.querySelectorAll("#controls button").forEach(btn =>
+      btn.addEventListener("click", () => turn(btn.dataset.dir))
+    );
+    document.getElementById("start").addEventListener("click", startGame);
+  </script>
+</body>
+</html>

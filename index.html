@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grow the Garden</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; background: #f0f7ee; margin-top: 60px; }
+    #plant { font-size: 120px; }
+    button { font-size: 20px; padding: 12px 24px; border-radius: 12px; border: none;
+             background: #4a8c5c; color: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Grow the Garden</h1>
+  <div id="plant">🌰</div>
+  <p id="message">Water your seed to help it grow.</p>
+  <p>Waterings: <span id="count">0</span></p>
+  <button id="water">💧 Water</button>
+
+  <script>
+    // The stages the plant grows through, in order
+    const stages = ["🌰", "🌱", "🌿", "🪴", "🌷", "🌻"];
+    let waterings = 0;
+
+    const plant = document.getElementById("plant");
+    const count = document.getElementById("count");
+    const message = document.getElementById("message");
+
+    // This runs every time the button is clicked
+    document.getElementById("water").addEventListener("click", function () {
+      waterings = waterings + 1;
+      count.textContent = waterings;
+
+      // Every 5 waterings, the plant grows one stage
+      const stage = Math.min(Math.floor(waterings / 5), stages.length - 1);
+      plant.textContent = stages[stage];
+
+      if (stage === stages.length - 1) {
+        message.textContent = "Your garden is in full bloom! 🎉";
+      } else {
+        message.textContent = (5 - (waterings % 5)) + " more to the next stage.";
+      }
+    });
+  </script>
+</body>
+</html>
